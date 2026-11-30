@@ -1,0 +1,16 @@
+---
+- name: Parse existing fstab if present and allowed
+  ansible.builtin.include_tasks: parse.yml
+  when: fstab_reuse_existing | bool
+
+- name: Build fallback entries from ansible_mounts if no existing fstab
+  ansible.builtin.include_tasks: fallback.yml
+  when:
+    - fstab_existing_entries is not defined or fstab_existing_entries | length == 0
+    - fstab_fallback_to_ansible_mounts | bool
+
+- name: Merge existing/fallback entries with overrides
+  ansible.builtin.include_tasks: merge.yml
+
+- name: Deploy fstab file
+  ansible.builtin.include_tasks: deploy.yml

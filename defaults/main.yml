@@ -1,0 +1,30 @@
+---
+# Si true, le fichier /etc/fstab existant est relu et reproduit à l'identique
+# (sauf override explicite via fstab_overrides).
+fstab_reuse_existing: true
+
+# Si /etc/fstab n'existe pas (ou fstab_reuse_existing: false) et que ce flag
+# est true, on reconstruit une base à partir des facts ansible_mounts.
+fstab_fallback_to_ansible_mounts: true
+
+# Liste de dicts pour surcharger/ajouter des entrées. Clé de fusion = 'path'.
+# Champs possibles : src, path, fstype, opts, dump, passno, state (absent pour supprimer)
+fstab_overrides: []
+
+# Chemin du fichier cible (utile pour tests, sinon toujours /etc/fstab)
+fstab_dest: /etc/fstab
+
+# Backup avant écriture
+fstab_backup: true
+
+# Trier les entrées en sortie (par mountpoint)
+fstab_sort_by_path: true
+
+# Types de virtualisation pour lesquels le rôle ne doit rien faire :
+# un fstab roulant n'a pas de sens dans un conteneur (montages gérés
+# par le runtime docker/podman/lxc, pas par le noyau au boot).
+fstab_skip_virtualization_types:
+  - docker
+  - podman
+  - lxc
+  - container

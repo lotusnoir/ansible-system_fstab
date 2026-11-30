@@ -1,0 +1,53 @@
+---
+- name: Validate overrides have required keys when adding new entries
+  ansible.builtin.assert:
+    that:
+      - item.path is defined
+    fail_msg: "Chaque entrée de fstab_overrides doit au moins définir 'path'."
+  loop: "{{ fstab_overrides }}"
+  loop_control:
+    label: "{{ item.path | default('??') }}"
+
+- name: Merge existing/fallback entries with overrides
+  ansible.builtin.set_fact:
+    fstab_merged_entries: >-
+      {{
+        (fstab_existing_entries | default([]))
+        | combine_by_key(fstab_overrides | default([]), 'path')
+      }}
+
+- name: Fill gaps with safe defaults on every merged entry
+  ansible.builtin.set_fact:
+    fstab_final_entries: "{{ fstab_final_entries | default([]) + [entry] }}"
+  vars:
+    entry:
+      src: "{{ item.src | default('') }}"
+      path: "{{ item.path }}"
+      fstype: "{{ item.fstype | default('auto') }}"
+      opts: "{{ item.opts | default('defaults') }}"
+      dump: "{{ item.dump | default(0) }}"
+      passno: "{{ item.passno | default(0) }}"
+  loop: "{{ fstab_merged_entries }}"
+
+- name: Verify all required keys are present on every final entry
+  ansible.builtin.assert:
+    that:
+      - fstab_required_keys | difference(item.keys()) | length == 0
+    fail_msg: "Entrée fstab incomplète (clés manquantes: {{ fstab_required_keys | difference(item.keys()) }}): {{ item }}"
+  loop: "{{ fstab_final_entries }}"
+  loop_control:
+    label: "{{ item.path | default('??') }}"
+
+- name: Fail if any merged entry is missing a mountpoint path
+  ansible.builtin.assert:
+    that:
+      - item.path | length > 0
+    fail_msg: "Entrée fstab sans 'path' détectée après merge : {{ item }}"
+  loop: "{{ fstab_final_entries }}"
+  loop_control:
+    label: "{{ item.src | default('??') }}"
+
+- name: Sort final entries by mountpoint if requested
+  ansible.builtin.set_fact:
+    fstab_final_entries: "{{ fstab_final_entries | sort(attribute='path') }}"
+  when: fstab_sort_by_path | bool

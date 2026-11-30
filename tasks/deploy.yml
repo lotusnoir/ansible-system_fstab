@@ -1,0 +1,31 @@
+---
+- name: Warn if relying on ansible_mounts fallback (less reliable than a real fstab)
+  ansible.builtin.debug:
+    msg: >-
+      Attention : aucun /etc/fstab exploitable n'a été trouvé, les entrées
+      ont été reconstruites depuis ansible_mounts (fallback). Vérifiez que
+      le résultat correspond bien à vos attentes.
+  when:
+    - fstab_fallback_to_ansible_mounts | bool
+    - fstab_existing_entries | length > 0
+  vars:
+    fstab_used_fallback: true
+
+- name: Fail early if final entries list is empty (safety guard)
+  ansible.builtin.fail:
+    msg: >-
+      fstab_final_entries est vide : écrire un /etc/fstab vide romprait le
+      montage des systèmes de fichiers au prochain reboot. Vérifiez
+      fstab_reuse_existing / fstab_overrides / ansible_mounts.
+  when: fstab_final_entries | length == 0
+
+- name: Deploy generated fstab
+  ansible.builtin.template:
+    src: fstab.j2
+    dest: "{{ fstab_dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+    backup: "{{ fstab_backup | bool }}"
+    validate: "findmnt --verify --tab-file %s"
+  notify: Systemd daemon-reload

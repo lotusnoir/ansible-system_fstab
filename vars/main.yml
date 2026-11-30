@@ -1,0 +1,9 @@
+---
+# Champs obligatoires attendus dans chaque entrée d'une liste d'entrées fstab.
+fstab_required_keys:
+  - src
+  - path
+  - fstype
+  - opts
+  - dump
+  - passno

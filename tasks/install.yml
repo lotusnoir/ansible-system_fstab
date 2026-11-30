@@ -1,0 +1,12 @@
+---
+- name: Run fstab management only on real/virtualized machines (not containers)
+  ansible.builtin.include_tasks: run.yml
+  when: (ansible_virtualization_type | default('')) not in fstab_skip_virtualization_types
+
+- name: Skip fstab management inside containers
+  ansible.builtin.debug:
+    msg: >-
+      Rôle fstab ignoré : exécution détectée dans un conteneur
+      ({{ ansible_virtualization_type }}). Un /etc/fstab géré au boot
+      n'a pas de sens dans ce contexte (montages gérés par le runtime).
+  when: (ansible_virtualization_type | default('')) in fstab_skip_virtualization_types

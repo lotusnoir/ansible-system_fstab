@@ -1,0 +1,21 @@
+---
+- name: Check if fstab destination exists
+  ansible.builtin.stat:
+    path: "{{ fstab_dest }}"
+  register: _fstab_stat
+
+- name: Slurp existing fstab content
+  ansible.builtin.slurp:
+    src: "{{ fstab_dest }}"
+  register: _fstab_raw
+  when: _fstab_stat.stat.exists
+
+- name: Parse existing fstab into list of dicts
+  ansible.builtin.set_fact:
+    fstab_existing_entries: "{{ (_fstab_raw.content | b64decode) | parse_fstab }}"
+  when: _fstab_stat.stat.exists
+
+- name: Initialize empty list if no existing fstab
+  ansible.builtin.set_fact:
+    fstab_existing_entries: []
+  when: not _fstab_stat.stat.exists

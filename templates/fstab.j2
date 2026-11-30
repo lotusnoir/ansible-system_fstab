@@ -1,0 +1,5 @@
+{{ ansible_managed | comment }}
+# <filesystem>                     <mountpoint>         <type>   <options>          <dump/pass>
+{% for e in fstab_final_entries %}
+{{ "%-50s"|format(e.src) }} {{ "%-20s"|format(e.path) }} {{ "%-8s"|format(e.fstype) }} {{ "%-35s"|format(e.opts) }} {{ e.dump }} {{ e.passno }}
+{% endfor %}
