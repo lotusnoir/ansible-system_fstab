@@ -2,7 +2,7 @@
 galaxy_info:
   author: lotusnoir
   role_name: system_fstab
-  description: "Configure fstab"
+  description: "Configures /etc/fstab declaratively: reuses and reparses the existing file by default (or rebuilds a base from ansible_mounts facts as a fallback), merges it with explicit overrides (add, modify or remove entries by mountpoint), validates the result with findmnt before writing, and reloads systemd units afterwards. With default variables, the role reproduces the existing /etc/fstab as-is (no functional change) unless fstab_overrides is set."
   license: "Apache License, Version 2.0"
   min_ansible_version: "2.8"
 

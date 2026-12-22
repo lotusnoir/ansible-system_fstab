@@ -12,6 +12,7 @@
           - '!all'
           - distribution
           - virtual
+          - mounts
 
   tasks:
     - name: Include role
