@@ -10,6 +10,12 @@
         argv: [grep, -qE, '^tmpfs +/mnt +tmpfs +defaults,noatime', /etc/fstab.molecule]
       changed_when: false
 
+    - name: Check the two swaps are kept
+      ansible.builtin.command: 'grep -c " swap " /etc/fstab.molecule'
+      register: __check
+      changed_when: false
+      failed_when: __check.stdout != '2'
+
     - name: Check the file is valid
       ansible.builtin.command: 'findmnt --verify --tab-file /etc/fstab.molecule'
       changed_when: false

@@ -16,9 +16,14 @@
         | combine_by_key(fstab_overrides | default([]), 'path')
       }}
 
+# Facts are kept until the end of the play: without this, a second call of the role would duplicate every entry
+- name: Reset the final entries
+  ansible.builtin.set_fact:
+    fstab_final_entries: []
+
 - name: Fill gaps with safe defaults on every merged entry
   ansible.builtin.set_fact:
-    fstab_final_entries: "{{ fstab_final_entries | default([]) + [entry] }}"
+    fstab_final_entries: "{{ fstab_final_entries + [entry] }}"
   vars:
     entry:
       src: "{{ item.src | default('') }}"

@@ -28,3 +28,11 @@
             path: /mnt
             fstype: tmpfs
             opts: defaults,noatime
+          - src: /dev/zram0
+            path: none
+            fstype: swap
+            opts: sw
+          - src: /dev/zram1
+            path: none
+            fstype: swap
+            opts: sw

@@ -16,15 +16,15 @@ def parse_fstab(content):
             continue
 
         parts = line.split()
-        if len(parts) < 4:
-            # ligne mal formée, on l'ignore plutôt que de planter le run
+        if len(parts) < 3:
+            # ligne mal formée, on l'ignore plutôt que de planter le run (les options sont facultatives)
             continue
 
         entries.append({
             'src': parts[0],
             'path': parts[1],
             'fstype': parts[2],
-            'opts': parts[3],
+            'opts': parts[3] if len(parts) > 3 else 'defaults',
             'dump': int(parts[4]) if len(parts) > 4 and parts[4].isdigit() else 0,
             'passno': int(parts[5]) if len(parts) > 5 and parts[5].isdigit() else 0,
         })
@@ -77,7 +77,7 @@ def mounts_facts_to_entries(ansible_mounts):
             'fstype': fstype,
             'opts': m.get('options', 'defaults'),
             'dump': 0,
-            'passno': 2 if mount_path == '/' else 0,
+            'passno': 1 if mount_path == '/' else 0,
         })
 
     return entries

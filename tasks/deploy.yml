@@ -6,10 +6,7 @@
       ont été reconstruites depuis ansible_facts.mounts (fallback). Vérifiez que
       le résultat correspond bien à vos attentes.
   when:
-    - fstab_fallback_to_ansible_mounts | bool
-    - fstab_existing_entries | length > 0
-  vars:
-    fstab_used_fallback: true
+    - fstab_used_fallback | default(false)
 
 - name: Fail early if final entries list is empty (safety guard)
   ansible.builtin.fail:
