@@ -18,3 +18,13 @@
     - name: Include role
       ansible.builtin.include_role:
         name: ansible-system_fstab
+      vars:
+        fstab_skip_virtualization_types: []
+        fstab_dest: "/etc/fstab.molecule"
+        fstab_reuse_existing: true
+        fstab_fallback_to_ansible_mounts: false
+        fstab_overrides:
+          - src: tmpfs
+            path: /mnt
+            fstype: tmpfs
+            opts: defaults,noatime

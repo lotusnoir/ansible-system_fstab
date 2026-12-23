@@ -1,14 +1,14 @@
 ---
-- name: Ensure facts are gathered (ansible_mounts)
+- name: Ensure facts are gathered (ansible_facts.mounts)
   ansible.builtin.setup:
     gather_subset:
       - mounts
-  when: ansible_mounts is not defined
+  when: ansible_facts.mounts is not defined
 
 - name: Mark that fallback mode is used
   ansible.builtin.set_fact:
     fstab_used_fallback: true
 
-- name: Build entries from ansible_mounts facts
+- name: Build entries from ansible_facts.mounts facts
   ansible.builtin.set_fact:
-    fstab_existing_entries: "{{ ansible_mounts | mounts_facts_to_entries }}"
+    fstab_existing_entries: "{{ ansible_facts.mounts | mounts_facts_to_entries }}"

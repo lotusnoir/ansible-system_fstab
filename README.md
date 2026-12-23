@@ -13,13 +13,23 @@
 
 ## Description
 
-Configures /etc/fstab declaratively: reuses and reparses the existing file by default (or rebuilds a base from ansible_mounts facts as a fallback), merges it with explicit overrides (add, modify or remove entries by mountpoint), validates the result with findmnt before writing, and reloads systemd units afterwards. With default variables, the role reproduces the existing /etc/fstab as-is (no functional change) unless fstab_overrides is set.
+Configures /etc/fstab declaratively: reuses and reparses the existing file by default (or rebuilds a base from ansible_facts.mounts facts as a fallback), merges it with explicit overrides (add, modify or remove entries by mountpoint), validates the result with findmnt before writing, and reloads systemd units afterwards. With default variables, the role reproduces the existing /etc/fstab as-is (no functional change) unless fstab_overrides is set.
 
-Supports Ubuntu (jammy, noble, resolute), Debian (bullseye, bookworm, trixie) and RedHat/Rocky/OracleLinux (8, 9, 10). The role is skipped entirely inside containers (docker, podman, lxc, or any virtualization type listed in fstab_skip_virtualization_types) since a managed /etc/fstab has no meaning there — mounts are handled by the container runtime, not the kernel at boot. The flow, orchestrated by run.yml: (1) parse.yml reads and parses the existing /etc/fstab into a list of dicts (skipped if fstab_reuse_existing is false), (2) fallback.yml rebuilds a base entry list from ansible_mounts facts if no usable existing file was found and fstab_fallback_to_ansible_mounts is true, (3) merge.yml merges that base list with fstab_overrides (merge key: path), fills in safe defaults for missing fields, and validates every final entry has all required keys and a non-empty path, (4) deploy.yml refuses to write an empty fstab (safety guard), templates the final file, validates it with findmnt --verify before committing, and notifies a systemd daemon-reload.
+Supports Ubuntu (jammy, noble, resolute), Debian (bullseye, bookworm, trixie) and RedHat/Rocky/OracleLinux (8, 9, 10). The role is skipped entirely inside containers (docker, podman, lxc, or any virtualization type listed in fstab_skip_virtualization_types) since a managed /etc/fstab has no meaning there — mounts are handled by the container runtime, not the kernel at boot. The flow, orchestrated by run.yml: (1) parse.yml reads and parses the existing /etc/fstab into a list of dicts (skipped if fstab_reuse_existing is false), (2) fallback.yml rebuilds a base entry list from ansible_facts.mounts facts if no usable existing file was found and fstab_fallback_to_ansible_mounts is true, (3) merge.yml merges that base list with fstab_overrides (merge key: path), fills in safe defaults for missing fields, and validates every final entry has all required keys and a non-empty path, (4) deploy.yml refuses to write an empty fstab (safety guard), templates the final file, validates it with findmnt --verify before committing, and notifies a systemd daemon-reload.
 
 ## Requirements
 
 none
+
+## Supported platforms
+
+| OS | Versions |
+|----|----------|
+| Ubuntu | jammy, noble, resolute |
+| Debian | bullseye, bookworm, trixie |
+| Rocky | 8, 9, 10 |
+| OracleLinux | 8, 9, 10 |
+| RedHat | 8, 9, 10 |
 
 ## Role variables
 
@@ -30,7 +40,7 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 | Variable | Default | Description |
 |----------|---------|--------------|
 | `fstab_reuse_existing` | `true` | If true, the existing /etc/fstab (or fstab_dest) is read and parsed as the base entry list before applying overrides. If false, parsing is skipped entirely and the base list is empty (then filled via fallback or overrides only). |
-| `fstab_fallback_to_ansible_mounts` | `true` | If true, and no existing fstab was found (or fstab_reuse_existing is false), the base entry list is rebuilt from the ansible_mounts facts instead of staying empty. Less reliable than a real fstab (options/dump/passno are approximated) — a warning is emitted when this path is used. |
+| `fstab_fallback_to_ansible_mounts` | `true` | If true, and no existing fstab was found (or fstab_reuse_existing is false), the base entry list is rebuilt from the ansible_facts.mounts facts instead of staying empty. Less reliable than a real fstab (options/dump/passno are approximated) — a warning is emitted when this path is used. |
 
 ### Overrides
 
@@ -50,7 +60,7 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 
 | Variable | Default | Description |
 |----------|---------|--------------|
-| `fstab_skip_virtualization_types` | `[docker, podman, lxc, container]` | List of ansible_virtualization_type values for which the entire role is skipped — a managed /etc/fstab has no meaning in these contexts since mounts are handled by the container runtime, not the kernel at boot. |
+| `fstab_skip_virtualization_types` | `[docker, podman, lxc, container]` | List of ansible_facts.virtualization_type values for which the entire role is skipped — a managed /etc/fstab has no meaning in these contexts since mounts are handled by the container runtime, not the kernel at boot. |
 
 fstab_required_keys (vars/main.yml, internal): list of keys every final merged entry must contain (src, path, fstype, opts, dump, passno) — checked by an assert in merge.yml. Not meant to be overridden; it documents the contract enforced by the merge logic rather than configuring role behavior.
 
@@ -58,20 +68,20 @@ fstab_required_keys (vars/main.yml, internal): list of keys every final merged e
 
 > Idempotent by design: with default variables (fstab_reuse_existing: true, fstab_overrides: []), the role reparses the existing /etc/fstab and rewrites an equivalent file — re-running produces no functional change beyond formatting/sorting, and the handler only fires when the templated content actually differs.
 >
-> Safety guard: deploy.yml refuses to write an empty final entries list (ansible.builtin.fail) — this prevents accidentally wiping /etc/fstab and breaking filesystem mounts on next reboot, which would otherwise happen silently if fstab_reuse_existing/fstab_overrides/ansible_mounts all end up producing no entries.
+> Safety guard: deploy.yml refuses to write an empty final entries list (ansible.builtin.fail) — this prevents accidentally wiping /etc/fstab and breaking filesystem mounts on next reboot, which would otherwise happen silently if fstab_reuse_existing/fstab_overrides/ansible_facts.mounts all end up producing no entries.
 >
 > validate: "findmnt --verify --tab-file %s" runs on the templated file before it replaces /etc/fstab — a malformed fstab (bad syntax, unknown fstype, duplicate mountpoint) is caught before being committed, unlike roles where no such check exists.
 >
 > Overrides use 'path' (mountpoint) as the merge key, not 'src' (device/source) — two different source devices mounted at the same mountpoint will collide and merge into one entry; reusing the same mountpoint across fstab_overrides entries is how you modify an existing line.
 >
-> Relies on two custom Jinja filters not part of ansible.builtin: parse_fstab (parses raw /etc/fstab content into a list of dicts) and combine_by_key (merges two lists of dicts by a given key) and mounts_facts_to_entries (converts ansible_mounts into fstab-like entries) — check the role's filter_plugins/ for their implementation and keep them in sync if the fstab format assumptions change.
+> Relies on two custom Jinja filters not part of ansible.builtin: parse_fstab (parses raw /etc/fstab content into a list of dicts) and combine_by_key (merges two lists of dicts by a given key) and mounts_facts_to_entries (converts ansible_facts.mounts into fstab-like entries) — check the role's filter_plugins/ for their implementation and keep them in sync if the fstab format assumptions change.
 >
-> The role entirely skips itself (both the mount logic and any warning) when ansible_virtualization_type is in fstab_skip_virtualization_types — no fstab-related output at all appears in container-based CI/test runs, by design.
+> The role entirely skips itself (both the mount logic and any warning) when ansible_facts.virtualization_type is in fstab_skip_virtualization_types — no fstab-related output at all appears in container-based CI/test runs, by design.
 >
 
 ## Generated files layout
 
-```
+```text
 /etc/fstab                              (or fstab_dest, always unless skipped in a container)
 /etc/fstab.<timestamp>~                 (backup, when fstab_backup is true)
 /var/cache/ansible/<role_name>          (success run flag, when success_run_flag is true)
@@ -102,8 +112,7 @@ Default behavior: reparse and reproduce the existing /etc/fstab as-is, with vali
   gather_facts: true
   roles:
     - role: ansible-system_fstab # or lotusnoir.base.system_fstab
-vars: {}
-
+  vars: {}
 ```
 
 Add a new filesystem entry on top of the existing fstab, without touching any other line.
@@ -116,7 +125,7 @@ Add a new filesystem entry on top of the existing fstab, without touching any ot
   gather_facts: true
   roles:
     - role: ansible-system_fstab # or lotusnoir.base.system_fstab
-vars:
+  vars:
     fstab_overrides:
       - src: "/dev/sdb1"
         path: "/data"
@@ -124,7 +133,6 @@ vars:
         opts: "defaults,noatime"
         dump: 0
         passno: 2
-
 ```
 
 Change the mount options of an already-existing entry (matched by mountpoint) without needing to redeclare src/fstype.
@@ -137,11 +145,10 @@ Change the mount options of an already-existing entry (matched by mountpoint) wi
   gather_facts: true
   roles:
     - role: ansible-system_fstab # or lotusnoir.base.system_fstab
-vars:
+  vars:
     fstab_overrides:
       - path: "/var/log"
         opts: "defaults,nodev,nosuid,noexec"
-
 ```
 
 Remove an existing fstab entry by mountpoint.
@@ -154,14 +161,13 @@ Remove an existing fstab entry by mountpoint.
   gather_facts: true
   roles:
     - role: ansible-system_fstab # or lotusnoir.base.system_fstab
-vars:
+  vars:
     fstab_overrides:
       - path: "/mnt/legacy"
         state: absent
-
 ```
 
-Ignore any existing /etc/fstab content and rebuild entries purely from the live ansible_mounts facts (e.g. to normalize a drifted fstab to match actual current mounts).
+Ignore any existing /etc/fstab content and rebuild entries purely from the live ansible_facts.mounts facts (e.g. to normalize a drifted fstab to match actual current mounts).
 
 ```yaml
 ---
@@ -171,7 +177,7 @@ Ignore any existing /etc/fstab content and rebuild entries purely from the live 
   gather_facts: true
   roles:
     - role: ansible-system_fstab # or lotusnoir.base.system_fstab
-vars:
+  vars:
     fstab_reuse_existing: false
     fstab_fallback_to_ansible_mounts: true
 ```

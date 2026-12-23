@@ -3,7 +3,7 @@
   ansible.builtin.include_tasks: parse.yml
   when: fstab_reuse_existing | bool
 
-- name: Build fallback entries from ansible_mounts if no existing fstab
+- name: Build fallback entries from ansible_facts.mounts if no existing fstab
   ansible.builtin.include_tasks: fallback.yml
   when:
     - fstab_existing_entries is not defined or fstab_existing_entries | length == 0

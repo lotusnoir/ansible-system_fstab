@@ -1,0 +1,15 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  gather_subset: ['!all', network]
+  any_errors_fatal: true
+  tasks:
+    - name: Check the entry is written
+      ansible.builtin.command:
+        argv: [grep, -qE, '^tmpfs +/mnt +tmpfs +defaults,noatime', /etc/fstab.molecule]
+      changed_when: false
+
+    - name: Check the file is valid
+      ansible.builtin.command: 'findmnt --verify --tab-file /etc/fstab.molecule'
+      changed_when: false
