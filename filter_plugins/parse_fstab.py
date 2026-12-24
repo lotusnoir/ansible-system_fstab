@@ -44,6 +44,12 @@ def mounts_facts_to_entries(ansible_mounts):
         'debugfs', 'tracefs', 'configfs', 'fusectl',
     }
 
+    # Montages recréés à chaque démarrage par leur propre service (snap, conteneurs, CD-ROM...)
+    RUNTIME_FSTYPES = {
+        'squashfs', 'iso9660', 'overlay', 'autofs', 'nsfs', 'ramfs',
+        'binfmt_misc', 'rpc_pipefs', 'efivarfs', 'pstore', 'bpf',
+    }
+
     # Valeurs connues pour signaler l'absence d'UUID/device exploitable
     INVALID_VALUES = {'N/A', '-', '', None}
 
@@ -53,6 +59,12 @@ def mounts_facts_to_entries(ansible_mounts):
         fstype = m.get('fstype', '')
         uuid = m.get('uuid')
         device = m.get('device', '')
+
+        if fstype in RUNTIME_FSTYPES or fstype.startswith('fuse.') or device.startswith('/dev/loop'):
+            continue
+        # La source d'un bind-mount n'est pas dans les facts : la ligne serait fausse
+        if 'bind' in m.get('options', '').split(','):
+            continue
 
         if fstype in PSEUDO_FSTYPES:
             # pas de source réelle attendue, on garde le device tel quel
@@ -83,6 +95,27 @@ def mounts_facts_to_entries(ansible_mounts):
     return entries
 
 
+def swaps_to_entries(lines):
+    """Convertit la sortie de "swapon --show=NAME,UUID --noheadings --raw" en entrées
+    fstab : les swaps actifs ne sont pas dans ansible_mounts."""
+    entries = []
+    for line in lines or []:
+        parts = line.split()
+        # zram est créé à chaque démarrage par son propre service
+        if not parts or parts[0].startswith('/dev/zram'):
+            continue
+        is_device = parts[0].startswith('/dev/')
+        entries.append({
+            'src': f"UUID={parts[1]}" if is_device and len(parts) > 1 else parts[0],
+            'path': 'none',
+            'fstype': 'swap',
+            'opts': 'defaults',
+            'dump': 0,
+            'passno': 0,
+        })
+    return entries
+
+
 class FilterModule(object):
     """Point d'entrée Ansible pour l'enregistrement des filtres Jinja."""
 
@@ -90,4 +123,5 @@ class FilterModule(object):
         return {
             'parse_fstab': parse_fstab,
             'mounts_facts_to_entries': mounts_facts_to_entries,
+            'swaps_to_entries': swaps_to_entries,
         }

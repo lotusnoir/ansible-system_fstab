@@ -28,6 +28,9 @@
             path: /mnt
             fstype: tmpfs
             opts: defaults,noatime
+          - src: tmpfs
+            path: /data/new
+            fstype: tmpfs
           - src: /dev/zram0
             path: none
             fstype: swap

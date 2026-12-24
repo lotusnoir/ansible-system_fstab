@@ -16,6 +16,30 @@
       fstab_reuse_existing / fstab_overrides / ansible_facts.mounts.
   when: fstab_final_entries | length == 0
 
+# findmnt refuses a mountpoint which does not exist
+- name: Check the mountpoints of fstab_overrides
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    get_checksum: false
+    get_mime: false
+    get_attributes: false
+  loop: >-
+    {{ fstab_overrides | rejectattr('state', 'defined') | map(attribute='path') | select('match', '/') | unique
+       + fstab_overrides | selectattr('state', 'defined') | rejectattr('state', 'equalto', 'absent') | map(attribute='path') | select('match', '/') | unique }}
+  register: __fstab_mountpoints
+
+- name: Create the missing mountpoints
+  ansible.builtin.file:
+    path: "{{ item.item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ __fstab_mountpoints.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: not item.stat.exists
+
 - name: Deploy generated fstab
   ansible.builtin.template:
     src: fstab.j2
@@ -24,5 +48,5 @@
     group: root
     mode: "0644"
     backup: "{{ fstab_backup | bool }}"
-    validate: "findmnt --verify --tab-file %s"
+    validate: "{{ 'findmnt --verify --tab-file %s' if fstab_validate | bool else omit }}"
   notify: Systemd daemon-reload

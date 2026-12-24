@@ -17,6 +17,10 @@ fstab_dest: /etc/fstab
 # Backup avant écriture
 fstab_backup: true
 
+# Vérifier le fichier avec findmnt avant de l'écrire. A désactiver si un disque
+# "nofail" est absent : findmnt refuse le fichier dans ce cas
+fstab_validate: true
+
 # Trier les entrées en sortie (par mountpoint)
 fstab_sort_by_path: true
 

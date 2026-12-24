@@ -43,11 +43,12 @@
   loop_control:
     label: "{{ item.path | default('??') }}"
 
-- name: Fail if any merged entry is missing a mountpoint path
+- name: Fail if any merged entry is missing a source or a mountpoint path
   ansible.builtin.assert:
     that:
       - item.path | length > 0
-    fail_msg: "Entrée fstab sans 'path' détectée après merge : {{ item }}"
+      - item.src | length > 0
+    fail_msg: "Entrée fstab sans 'path' ou sans 'src' après merge ('src' est obligatoire pour un nouveau montage) : {{ item }}"
   loop: "{{ fstab_final_entries }}"
   loop_control:
     label: "{{ item.src | default('??') }}"

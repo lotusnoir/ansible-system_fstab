@@ -31,6 +31,28 @@ none
 | OracleLinux | 8, 9, 10 |
 | RedHat | 8, 9, 10 |
 
+## Benchmark
+
+Mean time spent in the role during its CI tests, in a container. The second run has nothing to change.
+
+| Distribution | First run | Second run | Tests |
+|--------------|----------:|-----------:|------:|
+| debian11 | 11.8 s | 11.7 s | 1 |
+| debian12 | 11.0 s | 10.4 s | 1 |
+| debian13 | 14.3 s | 10.9 s | 1 |
+| oraclelinux10 | 5.0 s | 4.0 s | 1 |
+| oraclelinux8 | 13.5 s | 9.7 s | 1 |
+| oraclelinux9 | 13.2 s | 12.7 s | 1 |
+| redhat10 | 4.6 s | 3.7 s | 1 |
+| redhat8 | 10.4 s | 11.8 s | 1 |
+| redhat9 | 9.6 s | 12.2 s | 1 |
+| rocky10 | 5.8 s | 3.9 s | 1 |
+| rocky8 | 12.9 s | 12.2 s | 1 |
+| rocky9 | 13.3 s | 10.0 s | 1 |
+| ubuntu22 | 4.5 s | 4.4 s | 1 |
+| ubuntu24 | 4.9 s | 3.8 s | 1 |
+| **Mean** | **9.6 s** | **8.7 s** | 14 |
+
 ## Role variables
 
 See [variables](/defaults/main.yml) for the full list with raw defaults.
@@ -40,7 +62,7 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 | Variable | Default | Description |
 |----------|---------|--------------|
 | `fstab_reuse_existing` | `true` | If true, the existing /etc/fstab (or fstab_dest) is read and parsed as the base entry list before applying overrides. If false, parsing is skipped entirely and the base list is empty (then filled via fallback or overrides only). |
-| `fstab_fallback_to_ansible_mounts` | `true` | If true, and no existing fstab was found (or fstab_reuse_existing is false), the base entry list is rebuilt from the ansible_facts.mounts facts instead of staying empty. Less reliable than a real fstab (options/dump/passno are approximated) — a warning is emitted when this path is used. |
+| `fstab_fallback_to_ansible_mounts` | `true` | If true, and no existing fstab was found (or fstab_reuse_existing is false), the base entry list is rebuilt from the ansible_facts.mounts facts instead of staying empty. The active swaps are added; bind mounts, snaps and removable media are left out: declare the bind mounts in fstab_overrides. Less reliable than a real fstab (options/dump/passno are approximated) — a warning is emitted when this path is used. |
 
 ### Overrides
 
@@ -55,6 +77,7 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 | `fstab_dest` | `/etc/fstab` | Target file path — overridable mainly for testing purposes; in real deployments this should stay /etc/fstab. |
 | `fstab_backup` | `true` | If true, keeps a timestamped backup of the previous file before overwriting (ansible.builtin.template backup option). |
 | `fstab_sort_by_path` | `true` | If true, sorts the final entries by mountpoint (path) before templating — for a stable, readable file regardless of override/merge order. |
+| `fstab_validate` | `true` | Check the file with findmnt --verify before writing it. Set it to false when a disk declared with nofail is absent: findmnt refuses the file in this case. |
 
 ### Container safety
 

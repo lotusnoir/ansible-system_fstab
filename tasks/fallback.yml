@@ -9,6 +9,13 @@
   ansible.builtin.set_fact:
     fstab_used_fallback: true
 
+# The swap is never in ansible_facts.mounts
+- name: List the active swaps
+  ansible.builtin.command: swapon --show=NAME,UUID --noheadings --raw
+  register: __fstab_swaps
+  changed_when: false
+  check_mode: false
+
 - name: Build entries from ansible_facts.mounts facts
   ansible.builtin.set_fact:
-    fstab_existing_entries: "{{ ansible_facts.mounts | mounts_facts_to_entries }}"
+    fstab_existing_entries: "{{ ansible_facts.mounts | mounts_facts_to_entries + __fstab_swaps.stdout_lines | swaps_to_entries }}"
